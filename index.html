@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Démo Architecture FaaS - Vercel</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 20px; line-height: 1.6; }
+    .card { border: 1px solid #ddd; padding: 20px; border-radius: 8px; margin-bottom: 20px; background: #f9f9f9; }
+    button { background: #0070f3; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; font-size: 16px; }
+    button:hover { background: #0051a2; }
+    input { padding: 8px; font-size: 16px; width: 250px; margin-right: 10px; }
+    pre { background: #222; color: #0f0; padding: 15px; border-radius: 5px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>🚀 Démonstration Serverless (FaaS)</h1>
+  <p>Comparaison entre une fonction de calcul pur et une fonction réseau.</p>
+
+  <div class="card">
+    <h2>1. Générateur de Mot de Passe (CPU)</h2>
+    <input type="number" id="passLen" value="16" min="4" max="64">
+    <button onclick="callApi('/api/password?length=' + document.getElementById('passLen').value)">Exécuter la fonction</button>
+  </div>
+
+  <div class="card">
+    <h2>2. Vérificateur de Site Web (Réseau)</h2>
+    <input type="text" id="siteUrl" value="https://wikipedia.org">
+    <button onclick="callApi('/api/ping?url=' + encodeURIComponent(document.getElementById('siteUrl').value))">Tester le site</button>
+  </div>
+
+  <h3>Résultat de la fonction Serverless :</h3>
+  <pre id="result">Cliquez sur un bouton pour réveiller une fonction...</pre>
+
+  <script>
+    async function callApi(endpoint) {
+      const resultBox = document.getElementById('result');
+      resultBox.textContent = "⏳ Réveil de la fonction et exécution en cours...";
+      const res = await fetch(endpoint);
+      const data = await res.json();
+      resultBox.textContent = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>
