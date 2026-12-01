@@ -8,7 +8,7 @@
   <style>
     @import url('style.css');
   </style>
- 
+  <script src="app.js" defer></script>
 </head>
 <body>
 <div class="page">
@@ -23,10 +23,10 @@
       <div class="section-title"><h3>Fonctions disponibles</h3></div>
       <section class="card tabs-card">
         <div class="tabs" role="tablist" aria-label="Fonctions serverless">
-          <button type="button" class="tab-btn" id="tab-password" role="tab" aria-selected="true" aria-controls="panel-password" onclick="activerOnglet('password')">
+          <button type="button" class="tab-btn" id="tab-password" data-tab="password" role="tab" aria-selected="true" aria-controls="panel-password">
             Mot de passe <span class="tag">CPU</span>
           </button>
-          <button type="button" class="tab-btn" id="tab-ping" role="tab" aria-selected="false" aria-controls="panel-ping" onclick="activerOnglet('ping')">
+          <button type="button" class="tab-btn" id="tab-ping" data-tab="ping" role="tab" aria-selected="false" aria-controls="panel-ping">
             Vérificateur web <span class="tag">I/O</span>
           </button>
         </div>
@@ -50,7 +50,7 @@
               <input type="number" id="iterations" value="1000" min="1000" max="600000" step="1000">
             </div>
           </div>
-          <button class="run" id="btnPassword" onclick="appelerPassword()">Exécuter la fonction</button>
+          <button type="button" class="run" id="btnPassword">Exécuter la fonction</button>
         </div>
 
         <!-- Fonction 2 -->
@@ -68,7 +68,7 @@
               <input type="text" id="siteUrl" value="https://wikipedia.org">
             </div>
           </div>
-          <button class="run" id="btnPing" onclick="appelerPing()">Tester le site</button>
+          <button type="button" class="run" id="btnPing">Tester le site</button>
         </div>
       </section>
     </div>
@@ -84,14 +84,14 @@
           <div class="password-item">
             <div class="password-item-head">
               <span class="k">Mot de passe généré</span>
-              <button type="button" class="ghost copy-btn" onclick="copierValeur('outPassword', this)">Copier</button>
+              <button type="button" class="ghost copy-btn" data-copy="outPassword">Copier</button>
             </div>
             <code id="outPassword"></code>
           </div>
           <div class="password-item">
             <div class="password-item-head">
               <span class="k">Hash généré (<span id="outAlgo">PBKDF2-SHA256</span>)</span>
-              <button type="button" class="ghost copy-btn" onclick="copierValeur('outHash', this)">Copier</button>
+              <button type="button" class="ghost copy-btn" data-copy="outHash">Copier</button>
             </div>
             <code id="outHash"></code>
           </div>
@@ -107,7 +107,7 @@
 
   <div class="section-title">
     <h3>Historique des appels</h3>
-    <button class="ghost" onclick="viderHistorique()">Vider l'historique</button>
+    <button type="button" class="ghost" id="btnViderHistorique">Vider l'historique</button>
   </div>
   <div class="table-wrap">
     <table>
@@ -132,189 +132,5 @@
   <p class="legende">Écart = latence navigateur − temps serveur : trajet réseau aller-retour et routage par la plateforme. « Cold » signale le premier appel traité par une nouvelle instance.</p>
 
 </div>
-
-<script>
-  function appelerPassword() {
-    const len = document.getElementById('passLen').value;
-    const it = document.getElementById('iterations').value;
-    callApi('/api/password', `/api/password?length=${encodeURIComponent(len)}&iterations=${encodeURIComponent(it)}`);
-  }
-
-  function appelerPing() {
-    const url = document.getElementById('siteUrl').value;
-    callApi('/api/ping', '/api/ping?url=' + encodeURIComponent(url));
-  }
-
-  function badge(el, texte, type) {
-    if (!el) return;
-    el.textContent = '';
-    const span = document.createElement('span');
-    span.className = 'badge ' + type;
-    span.textContent = texte;
-    el.appendChild(span);
-  }
-
-  function setMetrique(id, texte) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = texte;
-  }
-
-  async function copierValeur(id, btn) {
-    const texte = document.getElementById(id).textContent;
-    if (!texte || !navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(texte);
-      const original = btn.textContent;
-      btn.textContent = 'Copié';
-      setTimeout(() => { btn.textContent = original; }, 1200);
-    } catch { /* ignore si le presse-papier est indisponible */ }
-  }
-
-  // Retire les informations redondantes ou secondaires de la console
-  function formaterConsole(data) {
-    if (!data || typeof data !== 'object' || data.erreur) return data;
-    const { fonction, temps_execution_ms, instance, ...reste } = data;
-    if (reste.hachage && typeof reste.hachage === 'object') {
-      const { role, ...hachageEpure } = reste.hachage;
-      reste.hachage = hachageEpure;
-    }
-    return reste;
-  }
-
-  let controleurActif = null;
-
-  function reinitialiserResultat() {
-    ['mCode', 'mLatence', 'mServeur', 'mDemarrage'].forEach(id => setMetrique(id, '-'));
-    document.getElementById('passwordOutput').hidden = true;
-    document.getElementById('outPassword').textContent = '';
-    document.getElementById('outHash').textContent = '';
-    document.getElementById('consoleLoading').hidden = true;
-    const resultBox = document.getElementById('result');
-    resultBox.hidden = false;
-    resultBox.className = 'attente';
-    resultBox.textContent = 'Cliquez sur un bouton pour réveiller une fonction.';
-  }
-
-  function activerOnglet(onglet) {
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.setAttribute('aria-selected', btn.id === 'tab-' + onglet ? 'true' : 'false');
-    });
-    document.querySelectorAll('.tab-panel').forEach(panel => {
-      panel.hidden = panel.id !== 'panel-' + onglet;
-    });
-
-    if (controleurActif) {
-      controleurActif.abort();
-      controleurActif = null;
-      document.querySelectorAll('button.run').forEach(b => b.disabled = false);
-    }
-    reinitialiserResultat();
-  }
-
-  // Appel d'une fonction avec gestion des erreurs et mesure de la latence côté navigateur
-  async function callApi(nom, endpoint) {
-    if (controleurActif) controleurActif.abort();
-    const controleur = new AbortController();
-    controleurActif = controleur;
-
-    const resultBox = document.getElementById('result');
-    const consoleLoading = document.getElementById('consoleLoading');
-    const passwordOutput = document.getElementById('passwordOutput');
-    const boutons = document.querySelectorAll('button.run');
-    boutons.forEach(b => b.disabled = true);
-
-    ['mCode', 'mLatence', 'mServeur', 'mDemarrage'].forEach(id => setMetrique(id, '…'));
-    passwordOutput.hidden = true;
-    document.getElementById('outPassword').textContent = '';
-    document.getElementById('outHash').textContent = '';
-    consoleLoading.hidden = false;
-    resultBox.hidden = true;
-    resultBox.className = 'attente';
-
-    const t0 = performance.now();
-    let code = null;
-    let data;
-
-    try {
-      const res = await fetch(endpoint, { cache: 'no-store', signal: controleur.signal });
-      code = res.status;
-      const texte = await res.text();
-      try {
-        data = JSON.parse(texte);
-      } catch {
-        data = { erreur: "La fonction n'a pas renvoyé de JSON valide.", contenu: texte.slice(0, 300) };
-      }
-    } catch (e) {
-      if (e.name === 'AbortError') return;
-      data = { erreur: 'Impossible de joindre la fonction (connexion coupée ?).', detail: e.message };
-    } finally {
-      if (controleurActif === controleur) controleurActif = null;
-    }
-
-    const latence = performance.now() - t0;
-    const serveur = typeof data.temps_execution_ms === 'number' ? data.temps_execution_ms : null;
-    const succes = code !== null && code >= 200 && code < 300;
-    const inst = data.instance;
-
-    badge(document.getElementById('mCode'), code ?? 'aucune', succes ? 'ok' : 'ko');
-    setMetrique('mLatence', latence.toFixed(0) + ' ms');
-    setMetrique('mServeur', serveur !== null ? serveur + ' ms' : '-');
-    if (inst) badge(document.getElementById('mDemarrage'), inst.demarrage, inst.demarrage === 'Cold' ? 'cold' : 'hot');
-    else setMetrique('mDemarrage', '-');
-
-    if (succes && data.mot_de_passe && data.hachage && data.hachage.empreinte) {
-      document.getElementById('outPassword').textContent = data.mot_de_passe;
-      document.getElementById('outHash').textContent = data.hachage.empreinte;
-      document.getElementById('outAlgo').textContent = data.hachage.algorithme || 'PBKDF2-SHA256';
-      passwordOutput.hidden = false;
-    }
-
-    consoleLoading.hidden = true;
-    resultBox.hidden = false;
-    resultBox.textContent = JSON.stringify(formaterConsole(data), null, 2);
-    resultBox.className = succes ? '' : 'erreur';
-    boutons.forEach(b => b.disabled = false);
-
-    ajouterHistorique({ nom, code, succes, latence, serveur, instance: inst });
-  }
-
-  let numeroHistorique = 0;
-
-  // Historique des appels
-  function ajouterHistorique({ nom, code, succes, latence, serveur, instance }) {
-    const tbody = document.getElementById('historique');
-    const vide = tbody.querySelector('.vide');
-    if (vide) vide.remove();
-
-    numeroHistorique++;
-
-    const cellules = [
-      { texte: '#' + numeroHistorique },
-      { texte: new Date().toLocaleTimeString('fr-FR') },
-      { texte: nom },
-      { texte: code ?? '-', badge: succes ? 'ok' : 'ko' },
-      { texte: latence.toFixed(0) + ' ms' },
-      { texte: serveur !== null ? serveur + ' ms' : '-' },
-      { texte: serveur !== null ? (latence - serveur).toFixed(0) + ' ms' : '-' },
-      { texte: instance ? instance.invocations_sur_cette_instance : '-' },
-      { texte: instance ? instance.demarrage : '-', badge: instance ? (instance.demarrage === 'Cold' ? 'cold' : 'hot') : null },
-    ];
-
-    const tr = document.createElement('tr');
-    for (const c of cellules) {
-      const td = document.createElement('td');
-      if (c.badge) badge(td, c.texte, c.badge);
-      else td.textContent = c.texte; // textContent : aucune injection HTML possible
-      tr.appendChild(td);
-    }
-    tbody.prepend(tr);
-  }
-
-  function viderHistorique() {
-    numeroHistorique = 0;
-    document.getElementById('historique').innerHTML =
-      '<tr class="vide"><td colspan="9">Aucun appel pour le moment</td></tr>';
-  }
-</script>
 </body>
 </html>
