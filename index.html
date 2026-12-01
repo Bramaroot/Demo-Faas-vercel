@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Démo Architecture FaaS - Vercel</title>
+  <link rel="icon" href="data:,">
   <style>
     @import url('style.css');
   </style>
@@ -145,11 +146,17 @@
   }
 
   function badge(el, texte, type) {
+    if (!el) return;
     el.textContent = '';
     const span = document.createElement('span');
     span.className = 'badge ' + type;
     span.textContent = texte;
     el.appendChild(span);
+  }
+
+  function setMetrique(id, texte) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = texte;
   }
 
   async function copierValeur(id, btn) {
@@ -177,7 +184,7 @@
   let controleurActif = null;
 
   function reinitialiserResultat() {
-    ['mCode', 'mLatence', 'mServeur', 'mDemarrage'].forEach(id => document.getElementById(id).textContent = '-');
+    ['mCode', 'mLatence', 'mServeur', 'mDemarrage'].forEach(id => setMetrique(id, '-'));
     document.getElementById('passwordOutput').hidden = true;
     document.getElementById('outPassword').textContent = '';
     document.getElementById('outHash').textContent = '';
@@ -216,7 +223,7 @@
     const boutons = document.querySelectorAll('button.run');
     boutons.forEach(b => b.disabled = true);
 
-    ['mCode', 'mLatence', 'mServeur', 'mDemarrage'].forEach(id => document.getElementById(id).textContent = '…');
+    ['mCode', 'mLatence', 'mServeur', 'mDemarrage'].forEach(id => setMetrique(id, '…'));
     passwordOutput.hidden = true;
     document.getElementById('outPassword').textContent = '';
     document.getElementById('outHash').textContent = '';
@@ -250,10 +257,10 @@
     const inst = data.instance;
 
     badge(document.getElementById('mCode'), code ?? 'aucune', succes ? 'ok' : 'ko');
-    document.getElementById('mLatence').textContent = latence.toFixed(0) + ' ms';
-    document.getElementById('mServeur').textContent = serveur !== null ? serveur + ' ms' : '-';
+    setMetrique('mLatence', latence.toFixed(0) + ' ms');
+    setMetrique('mServeur', serveur !== null ? serveur + ' ms' : '-');
     if (inst) badge(document.getElementById('mDemarrage'), inst.demarrage, inst.demarrage === 'Cold' ? 'cold' : 'hot');
-    else document.getElementById('mDemarrage').textContent = '-';
+    else setMetrique('mDemarrage', '-');
 
     if (succes && data.mot_de_passe && data.hachage && data.hachage.empreinte) {
       document.getElementById('outPassword').textContent = data.mot_de_passe;
