@@ -22,15 +22,32 @@
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
       line-height: 1.55; -webkit-font-smoothing: antialiased;
     }
-    .page { max-width: 1040px; margin: 0 auto; padding: 48px 16px 64px; }
+    .page { max-width: 1200px; margin: 0 auto; padding: 48px 16px 64px; }
 
-    header { margin-bottom: 36px; }
+    header { margin-bottom: 32px; }
     .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
     h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.15; margin: 8px 0 10px; letter-spacing: -0.02em; }
     header p { color: var(--muted); margin: 0; max-width: 640px; }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .workspace { display: grid; grid-template-columns: minmax(340px, 1fr) 1.25fr; gap: 20px; align-items: start; }
+    .workspace-col { min-width: 0; }
+    .workspace .section-title { margin-top: 0; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+    .card.tabs-card { padding: 0; overflow: hidden; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    .tab-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: transparent; color: var(--muted); border: none; border-radius: 0;
+      padding: 13px 14px; font-size: 13.5px; font-weight: 600;
+      border-bottom: 2px solid transparent; transition: color .15s, background .15s, border-color .15s;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.03); }
+    .tab-btn[aria-selected="true"] { color: var(--text); background: var(--surface); border-bottom-color: var(--accent); }
+    .tab-panel { padding: 22px; }
+    .tab-panel[hidden] { display: none; }
+    @media (max-width: 880px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
     .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
     .card h2 { font-size: 17px; margin: 0; }
     .tag { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
@@ -80,6 +97,34 @@
     }
     pre.erreur { color: #fca5a5; }
     pre.attente { color: var(--muted); }
+
+    .password-output {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      border-bottom: 1px solid var(--border); background: var(--surface);
+    }
+    .password-output[hidden], .console-loading[hidden], pre[hidden] { display: none; }
+    .password-item { padding: 14px 18px; border-right: 1px solid var(--border); min-width: 0; }
+    .password-item:last-child { border-right: none; }
+    .password-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .password-item .k { font-size: 12px; color: var(--muted); }
+    .password-item code {
+      display: block; font-family: var(--mono); font-size: 13px; color: var(--text);
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; word-break: break-all; user-select: all;
+    }
+    button.copy-btn { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
+
+    .console-loading {
+      display: flex; align-items: center; gap: 10px; padding: 18px;
+      background: var(--bg); color: var(--muted); font-family: var(--mono); font-size: 13px;
+      min-height: 64px;
+    }
+    .spinner {
+      width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid var(--border); border-top-color: var(--accent);
+      animation: spin .75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .badge { display: inline-block; font-family: var(--mono); font-size: 12px; padding: 1px 8px; border-radius: 6px; }
     .badge.ok { color: var(--ok); background: var(--ok-bg); }

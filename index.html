@@ -15,73 +15,94 @@
   <header>
     <div class="eyebrow">Architecture Serverless · FaaS · Vercel</div>
     <h1>Démonstration Serverless</h1>
-    <p>Deux fonctions aux profils opposés : l'une sollicite le processeur (CPU-bound), l'autre attend une réponse réseau (I/O-bound). Chaque appel réveille une fonction isolée et renvoie ses métriques d'exécution.</p>
   </header>
 
-  <div class="grid">
-    <!-- Fonction 1 -->
-    <section class="card">
-      <div class="card-head">
-        <h2>Générateur de mot de passe</h2>
-        <span class="tag">CPU-bound</span>
-      </div>
-      <p class="route">GET /api/password</p>
-      <p class="desc">Génère un mot de passe aléatoire sécurisé, puis le hache avec PBKDF2 pour imposer un vrai travail de calcul au processeur.</p>
-
-      <div class="fields">
-        <div class="field">
-          <label for="passLen">Longueur (4 à 64)</label>
-          <input type="number" id="passLen" value="16" min="4" max="64">
+  <div class="workspace">
+    <div class="workspace-col">
+      <div class="section-title"><h3>Fonctions disponibles</h3></div>
+      <section class="card tabs-card">
+        <div class="tabs" role="tablist" aria-label="Fonctions serverless">
+          <button type="button" class="tab-btn" id="tab-password" role="tab" aria-selected="true" aria-controls="panel-password" onclick="activerOnglet('password')">
+            Mot de passe <span class="tag">CPU</span>
+          </button>
+          <button type="button" class="tab-btn" id="tab-ping" role="tab" aria-selected="false" aria-controls="panel-ping" onclick="activerOnglet('ping')">
+            Vérificateur web <span class="tag">I/O</span>
+          </button>
         </div>
-        <div class="field">
-          <label for="iterations">Itérations PBKDF2</label>
-          <input type="number" id="iterations" value="100000" min="1000" max="600000" step="1000">
+
+        <!-- Fonction 1 -->
+        <div class="tab-panel" id="panel-password" role="tabpanel" aria-labelledby="tab-password">
+          <div class="card-head">
+            <h2>Générateur de mot de passe</h2>
+            <span class="tag">CPU-bound</span>
+          </div>
+          <p class="route">GET /api/password</p>
+          <p class="desc">Génère un mot de passe aléatoire sécurisé, puis le hache avec PBKDF2 pour imposer un vrai travail de calcul au processeur.</p>
+
+          <div class="fields">
+            <div class="field">
+              <label for="passLen">Longueur (4 à 64)</label>
+              <input type="number" id="passLen" value="16" min="4" max="64">
+            </div>
+            <div class="field">
+              <label for="iterations">Itérations PBKDF2</label>
+              <input type="number" id="iterations" value="1000" min="1000" max="600000" step="1000">
+            </div>
+          </div>
+          <button class="run" id="btnPassword" onclick="appelerPassword()">Exécuter la fonction</button>
         </div>
-      </div>
-      <button class="run" id="btnPassword" onclick="appelerPassword()">Exécuter la fonction</button>
 
-      <details class="info">
-        <summary>À quoi sert PBKDF2 et pourquoi il est ici</summary>
-        <p><strong>Ce que c'est.</strong> PBKDF2 (Password-Based Key Derivation Function 2) est une fonction de hachage de mots de passe normalisée (RFC 8018). Elle applique un hachage SHA-256 des milliers de fois de suite au mot de passe combiné à un « sel » aléatoire, pour produire une empreinte.</p>
-        <p><strong>Son rôle en sécurité.</strong> Un site ne doit jamais stocker un mot de passe en clair, seulement son empreinte. PBKDF2 est volontairement lent : vérifier un mot de passe prend quelques dizaines de millisecondes, ce qui est imperceptible pour un utilisateur mais rend une attaque par force brute (des milliards d'essais) extrêmement coûteuse. Le sel garantit que deux mots de passe identiques n'ont pas la même empreinte.</p>
-        <p><strong>Pourquoi dans cette démo.</strong> Générer 16 caractères prend moins d'une milliseconde : trop peu pour observer un profil CPU-bound. PBKDF2 fournit une charge de calcul réaliste et réglable. En augmentant le nombre d'itérations, le temps d'exécution et le CPU actif mesurés par Vercel augmentent proportionnellement, alors que pour la fonction réseau le CPU reste faible même quand la durée est longue.</p>
-      </details>
-    </section>
+        <!-- Fonction 2 -->
+        <div class="tab-panel" id="panel-ping" role="tabpanel" aria-labelledby="tab-ping" hidden>
+          <div class="card-head">
+            <h2>Vérificateur de site web</h2>
+            <span class="tag">I/O-bound</span>
+          </div>
+          <p class="route">GET /api/ping</p>
+          <p class="desc">Envoie une requête HTTP vers un site distant et mesure son temps de réponse. La fonction passe l'essentiel de son temps à attendre le réseau.</p>
 
-    <!-- Fonction 2 -->
-    <section class="card">
-      <div class="card-head">
-        <h2>Vérificateur de site web</h2>
-        <span class="tag">I/O-bound</span>
-      </div>
-      <p class="route">GET /api/ping</p>
-      <p class="desc">Envoie une requête HTTP vers un site distant et mesure son temps de réponse. La fonction passe l'essentiel de son temps à attendre le réseau.</p>
-
-      <div class="fields">
-        <div class="field full">
-          <label for="siteUrl">URL à tester (http ou https)</label>
-          <input type="text" id="siteUrl" value="https://wikipedia.org">
+          <div class="fields">
+            <div class="field full">
+              <label for="siteUrl">URL à tester (http ou https)</label>
+              <input type="text" id="siteUrl" value="https://wikipedia.org">
+            </div>
+          </div>
+          <button class="run" id="btnPing" onclick="appelerPing()">Tester le site</button>
         </div>
-      </div>
-      <button class="run" id="btnPing" onclick="appelerPing()">Tester le site</button>
-
-      <details class="info">
-        <summary>Codes de réponse possibles</summary>
-        <p><strong>200</strong> : le site a répondu. <strong>400</strong> : URL invalide ou protocole refusé. <strong>502</strong> : site injoignable (domaine inexistant, connexion refusée). <strong>504</strong> : le site n'a pas répondu en moins de 5 secondes.</p>
-      </details>
-    </section>
-  </div>
-
-  <div class="section-title"><h3>Résultat de la fonction</h3></div>
-  <section class="card result">
-    <div class="metrics">
-      <div class="metric"><div class="k">Code HTTP</div><div class="v" id="mCode">—</div></div>
-      <div class="metric"><div class="k">Latence navigateur</div><div class="v" id="mLatence">—</div></div>
-      <div class="metric"><div class="k">Temps serveur</div><div class="v" id="mServeur">—</div></div>
-      <div class="metric"><div class="k">Démarrage</div><div class="v" id="mDemarrage">—</div></div>
+      </section>
     </div>
-    <pre id="result" class="attente">Cliquez sur un bouton pour réveiller une fonction.</pre>
-  </section>
+
+    <div class="workspace-col">
+      <div class="section-title"><h3>Résultat de la fonction</h3></div>
+      <section class="card result">
+        <div class="metrics">
+          <div class="metric"><div class="k">Code HTTP</div><div class="v" id="mCode">-</div></div>
+          
+        </div>
+        <div id="passwordOutput" class="password-output" hidden>
+          <div class="password-item">
+            <div class="password-item-head">
+              <span class="k">Mot de passe généré</span>
+              <button type="button" class="ghost copy-btn" onclick="copierValeur('outPassword', this)">Copier</button>
+            </div>
+            <code id="outPassword"></code>
+          </div>
+          <div class="password-item">
+            <div class="password-item-head">
+              <span class="k">Hash généré (<span id="outAlgo">PBKDF2-SHA256</span>)</span>
+              <button type="button" class="ghost copy-btn" onclick="copierValeur('outHash', this)">Copier</button>
+            </div>
+            <code id="outHash"></code>
+          </div>
+        </div>
+        <div id="consoleLoading" class="console-loading" role="status" aria-live="polite" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Réveil de la fonction et exécution en cours...</span>
+        </div>
+        <pre id="result" class="attente">Cliquez sur un bouton pour réveiller une fonction.</pre>
+      </section>
+    </div>
+  </div>
 
   <div class="section-title">
     <h3>Historique des appels</h3>
@@ -91,13 +112,13 @@
     <table>
       <thead>
         <tr>
+          <th>#</th>
           <th>Heure</th>
           <th>Fonction</th>
           <th>Code</th>
           <th>Latence navigateur</th>
           <th>Temps serveur</th>
           <th>Écart</th>
-          <th>Instance</th>
           <th>Appel n°</th>
           <th>Démarrage</th>
         </tr>
@@ -131,22 +152,84 @@
     el.appendChild(span);
   }
 
+  async function copierValeur(id, btn) {
+    const texte = document.getElementById(id).textContent;
+    if (!texte || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(texte);
+      const original = btn.textContent;
+      btn.textContent = 'Copié';
+      setTimeout(() => { btn.textContent = original; }, 1200);
+    } catch { /* ignore si le presse-papier est indisponible */ }
+  }
+
+  // Retire les informations redondantes ou secondaires de la console
+  function formaterConsole(data) {
+    if (!data || typeof data !== 'object' || data.erreur) return data;
+    const { fonction, temps_execution_ms, instance, ...reste } = data;
+    if (reste.hachage && typeof reste.hachage === 'object') {
+      const { role, ...hachageEpure } = reste.hachage;
+      reste.hachage = hachageEpure;
+    }
+    return reste;
+  }
+
+  let controleurActif = null;
+
+  function reinitialiserResultat() {
+    ['mCode', 'mLatence', 'mServeur', 'mDemarrage'].forEach(id => document.getElementById(id).textContent = '-');
+    document.getElementById('passwordOutput').hidden = true;
+    document.getElementById('outPassword').textContent = '';
+    document.getElementById('outHash').textContent = '';
+    document.getElementById('consoleLoading').hidden = true;
+    const resultBox = document.getElementById('result');
+    resultBox.hidden = false;
+    resultBox.className = 'attente';
+    resultBox.textContent = 'Cliquez sur un bouton pour réveiller une fonction.';
+  }
+
+  function activerOnglet(onglet) {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.setAttribute('aria-selected', btn.id === 'tab-' + onglet ? 'true' : 'false');
+    });
+    document.querySelectorAll('.tab-panel').forEach(panel => {
+      panel.hidden = panel.id !== 'panel-' + onglet;
+    });
+
+    if (controleurActif) {
+      controleurActif.abort();
+      controleurActif = null;
+      document.querySelectorAll('button.run').forEach(b => b.disabled = false);
+    }
+    reinitialiserResultat();
+  }
+
   // Appel d'une fonction avec gestion des erreurs et mesure de la latence côté navigateur
   async function callApi(nom, endpoint) {
+    if (controleurActif) controleurActif.abort();
+    const controleur = new AbortController();
+    controleurActif = controleur;
+
     const resultBox = document.getElementById('result');
+    const consoleLoading = document.getElementById('consoleLoading');
+    const passwordOutput = document.getElementById('passwordOutput');
     const boutons = document.querySelectorAll('button.run');
     boutons.forEach(b => b.disabled = true);
 
     ['mCode', 'mLatence', 'mServeur', 'mDemarrage'].forEach(id => document.getElementById(id).textContent = '…');
+    passwordOutput.hidden = true;
+    document.getElementById('outPassword').textContent = '';
+    document.getElementById('outHash').textContent = '';
+    consoleLoading.hidden = false;
+    resultBox.hidden = true;
     resultBox.className = 'attente';
-    resultBox.textContent = 'Réveil de la fonction et exécution en cours...';
 
     const t0 = performance.now();
     let code = null;
     let data;
 
     try {
-      const res = await fetch(endpoint, { cache: 'no-store' });
+      const res = await fetch(endpoint, { cache: 'no-store', signal: controleur.signal });
       code = res.status;
       const texte = await res.text();
       try {
@@ -155,7 +238,10 @@
         data = { erreur: "La fonction n'a pas renvoyé de JSON valide.", contenu: texte.slice(0, 300) };
       }
     } catch (e) {
+      if (e.name === 'AbortError') return;
       data = { erreur: 'Impossible de joindre la fonction (connexion coupée ?).', detail: e.message };
+    } finally {
+      if (controleurActif === controleur) controleurActif = null;
     }
 
     const latence = performance.now() - t0;
@@ -165,16 +251,27 @@
 
     badge(document.getElementById('mCode'), code ?? 'aucune', succes ? 'ok' : 'ko');
     document.getElementById('mLatence').textContent = latence.toFixed(0) + ' ms';
-    document.getElementById('mServeur').textContent = serveur !== null ? serveur + ' ms' : '—';
+    document.getElementById('mServeur').textContent = serveur !== null ? serveur + ' ms' : '-';
     if (inst) badge(document.getElementById('mDemarrage'), inst.demarrage, inst.demarrage === 'Cold' ? 'cold' : 'hot');
-    else document.getElementById('mDemarrage').textContent = '—';
+    else document.getElementById('mDemarrage').textContent = '-';
 
-    resultBox.textContent = JSON.stringify(data, null, 2);
+    if (succes && data.mot_de_passe && data.hachage && data.hachage.empreinte) {
+      document.getElementById('outPassword').textContent = data.mot_de_passe;
+      document.getElementById('outHash').textContent = data.hachage.empreinte;
+      document.getElementById('outAlgo').textContent = data.hachage.algorithme || 'PBKDF2-SHA256';
+      passwordOutput.hidden = false;
+    }
+
+    consoleLoading.hidden = true;
+    resultBox.hidden = false;
+    resultBox.textContent = JSON.stringify(formaterConsole(data), null, 2);
     resultBox.className = succes ? '' : 'erreur';
     boutons.forEach(b => b.disabled = false);
 
     ajouterHistorique({ nom, code, succes, latence, serveur, instance: inst });
   }
+
+  let numeroHistorique = 0;
 
   // Historique des appels
   function ajouterHistorique({ nom, code, succes, latence, serveur, instance }) {
@@ -182,16 +279,18 @@
     const vide = tbody.querySelector('.vide');
     if (vide) vide.remove();
 
+    numeroHistorique++;
+
     const cellules = [
+      { texte: '#' + numeroHistorique },
       { texte: new Date().toLocaleTimeString('fr-FR') },
       { texte: nom },
-      { texte: code ?? '—', badge: succes ? 'ok' : 'ko' },
+      { texte: code ?? '-', badge: succes ? 'ok' : 'ko' },
       { texte: latence.toFixed(0) + ' ms' },
-      { texte: serveur !== null ? serveur + ' ms' : '—' },
-      { texte: serveur !== null ? (latence - serveur).toFixed(0) + ' ms' : '—' },
-      { texte: instance ? instance.id : '—' },
-      { texte: instance ? instance.invocations_sur_cette_instance : '—' },
-      { texte: instance ? instance.demarrage : '—', badge: instance ? (instance.demarrage === 'Cold' ? 'cold' : 'hot') : null },
+      { texte: serveur !== null ? serveur + ' ms' : '-' },
+      { texte: serveur !== null ? (latence - serveur).toFixed(0) + ' ms' : '-' },
+      { texte: instance ? instance.invocations_sur_cette_instance : '-' },
+      { texte: instance ? instance.demarrage : '-', badge: instance ? (instance.demarrage === 'Cold' ? 'cold' : 'hot') : null },
     ];
 
     const tr = document.createElement('tr');
@@ -205,6 +304,7 @@
   }
 
   function viderHistorique() {
+    numeroHistorique = 0;
     document.getElementById('historique').innerHTML =
       '<tr class="vide"><td colspan="9">Aucun appel pour le moment</td></tr>';
   }
